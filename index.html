@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7faff" />
+  <title>Internal OS</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Cognitive Inputs Dashboard</p>
+        <h1>Internal OS</h1>
+      </div>
+      <button id="themeBtn" class="icon-btn" aria-label="Toggle theme">◐</button>
+    </header>
+
+    <main>
+      <section id="dashboard" class="view active">
+        <p class="eyebrow">Today · <span id="todayDate"></span></p>
+        <section class="hero-card">
+          <h2 id="greeting">Good morning, Rob.</h2>
+          <p class="muted">Here’s what is surfacing internally.</p>
+          <div class="summary-list" id="domainCards"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h3>7-Day Signal</h3><span id="trendLabel" class="mini-badge">Building signal</span></div>
+          <div id="weekBars" class="trend"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h3>Today’s insights</h3><span id="entryCount" class="muted small">0 entries</span></div>
+          <div id="todayEntries" class="entry-list"></div>
+        </section>
+      </section>
+
+      <section id="capture" class="view">
+        <div class="domain-title"><span style="color:var(--blue)">Capture</span><h2>What surfaced?</h2></div>
+        <div class="date-pill"><button type="button">‹</button><span>Today</span><button type="button">›</button></div>
+        <form class="quick-form" data-domain="capture">
+          <textarea placeholder="Type the dream, signal, assumption, emotion, or belief. Keep it short if that lowers friction." required></textarea>
+          <input id="captureType" type="hidden" name="domain" value="signals" />
+          <div class="type-grid">
+            <button class="type-option" data-type="dreams" type="button">☾<span>Dream</span></button>
+            <button class="type-option active" data-type="signals" type="button">◉<span>Signal</span></button>
+            <button class="type-option" data-type="assumptions" type="button">△<span>Assumption</span></button>
+            <button class="type-option" data-type="emotions" type="button">♡<span>Emotion</span></button>
+            <button class="type-option" data-type="beliefs" type="button">✦<span>Belief</span></button>
+          </div>
+          <button class="primary-btn" type="submit">Save Internal Entry</button>
+        </form>
+      </section>
+
+      <section id="dreams" class="view domain-view" data-domain="dreams">
+        <div class="domain-title"><span>Unconscious</span><h2>Dreams</h2></div>
+        <div class="date-pill"><button type="button">‹</button><span>Today</span><button type="button">›</button></div>
+        <section class="card metric-card dreams-accent"><div><div class="metric-label">Today</div><div class="metric-value" id="dreamsMetric">0 entries</div><p class="muted small" id="dreamsSub">Not logged</p></div><div class="ring"><span id="dreamsScore">0</span><small>/100</small></div></section>
+        <form class="quick-form" data-domain="dreams"><textarea placeholder="What did the dream surface? Images, people, feeling tone, activation..." required></textarea><button class="primary-btn" type="submit">Save Dream</button></form>
+        <h3>Quick Add</h3><div class="chips" data-target="dreams"></div><h3>Dream Log</h3><div class="domain-entries"></div>
+      </section>
+
+      <section id="signals" class="view domain-view" data-domain="signals">
+        <div class="domain-title"><span>Noticing</span><h2>Signals</h2></div>
+        <div class="date-pill"><button type="button">‹</button><span>Today</span><button type="button">›</button></div>
+        <section class="card metric-card accent"><div><div class="metric-label">Today</div><div class="metric-value" id="signalsMetric">0 entries</div><p class="muted small" id="signalsSub">Not logged</p></div><div class="ring"><span id="signalsScore">0</span><small>/100</small></div></section>
+        <form class="quick-form" data-domain="signals"><textarea placeholder="What are you noticing? Example: preserving energy feels important today." required></textarea><button class="primary-btn" type="submit">Save Signal</button></form>
+        <h3>Quick Add</h3><div class="chips" data-target="signals"></div><h3>Signal Log</h3><div class="domain-entries"></div>
+      </section>
+
+      <section id="assumptions" class="view domain-view" data-domain="assumptions">
+        <div class="domain-title"><span>Forecasts</span><h2>Assumptions</h2></div>
+        <div class="date-pill"><button type="button">‹</button><span>Today</span><button type="button">›</button></div>
+        <section class="card metric-card assumption-accent"><div><div class="metric-label">Today</div><div class="metric-value" id="assumptionsMetric">0 entries</div><p class="muted small" id="assumptionsSub">Not logged</p></div><div class="ring"><span id="assumptionsScore">0</span><small>/100</small></div></section>
+        <form class="quick-form" data-domain="assumptions"><textarea placeholder="What are you predicting, expecting, or assuming?" required></textarea><button class="primary-btn" type="submit">Save Assumption</button></form>
+        <h3>Quick Add</h3><div class="chips" data-target="assumptions"></div><h3>Assumption Log</h3><div class="domain-entries"></div>
+      </section>
+
+      <section id="emotions" class="view domain-view" data-domain="emotions">
+        <div class="domain-title"><span>Feeling</span><h2>Emotions</h2></div>
+        <div class="date-pill"><button type="button">‹</button><span>Today</span><button type="button">›</button></div>
+        <section class="card metric-card emotion-accent"><div><div class="metric-label">Today</div><div class="metric-value" id="emotionsMetric">0 entries</div><p class="muted small" id="emotionsSub">Not logged</p></div><div class="ring"><span id="emotionsScore">0</span><small>/100</small></div></section>
+        <form class="quick-form" data-domain="emotions"><textarea placeholder="What are you feeling? Example: resentment, relief, frustration, grief, excitement..." required></textarea><button class="primary-btn" type="submit">Save Emotion</button></form>
+        <h3>Quick Add</h3><div class="chips" data-target="emotions"></div><h3>Emotion Log</h3><div class="domain-entries"></div>
+      </section>
+
+      <section id="beliefs" class="view domain-view" data-domain="beliefs">
+        <div class="domain-title"><span>Storyline</span><h2>Beliefs</h2></div>
+        <div class="date-pill"><button type="button">‹</button><span>Today</span><button type="button">›</button></div>
+        <section class="card metric-card belief-accent"><div><div class="metric-label">Today</div><div class="metric-value" id="beliefsMetric">0 entries</div><p class="muted small" id="beliefsSub">Not logged</p></div><div class="ring"><span id="beliefsScore">0</span><small>/100</small></div></section>
+        <form class="quick-form" data-domain="beliefs"><textarea placeholder="What story, belief, or mental model are you carrying?" required></textarea><button class="primary-btn" type="submit">Save Belief</button></form>
+        <h3>Quick Add</h3><div class="chips" data-target="beliefs"></div><h3>Belief Log</h3><div class="domain-entries"></div>
+      </section>
+
+      <section id="settings" class="view">
+        <div class="domain-title"><span style="color:var(--blue)">Control</span><h2>More</h2></div>
+        <section class="panel"><h3>Data</h3><div class="settings-actions"><button id="exportBtn">Export JSON</button><label class="file-btn">Import JSON<input id="importFile" type="file" accept="application/json" hidden /></label><button id="clearBtn" class="danger">Clear All</button></div><p class="muted small">All entries are stored locally on this device.</p></section>
+        <section class="panel"><h3>Product frame</h3><p class="muted">Internal OS tracks cognitive inputs: dreams, signals, assumptions, emotions, and beliefs. Scores are directional visibility, not judgment.</p></section>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button class="nav-btn active" data-view="dashboard">⌂<span>Home</span></button>
+      <button class="nav-btn" data-view="capture">＋<span>Capture</span></button>
+      <button class="nav-btn" data-view="dreams">☾<span>Dreams</span></button>
+      <button class="nav-btn" data-view="signals">◉<span>Signals</span></button>
+      <button class="nav-btn" data-view="emotions">♡<span>Emotions</span></button>
+      <button class="nav-btn" data-view="settings">☰<span>More</span></button>
+    </nav>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
