@@ -1,26 +1,31 @@
-# Internal OS v1
+# Internal OS v1.1
 
-A mobile-first PWA for tracking cognitive inputs: Dreams, Signals, Assumptions, Emotions, and Beliefs.
+A mobile-first PWA for tracking four cognitive inputs:
 
-Built as a Foundation OS derivative:
+1. Signals
+2. Questions
+3. Insights
+4. Decisions
+
+## Design principle
+
+Optimize for behavior, not completeness.
+
+## Migration
+
+Legacy Internal OS domains are automatically mapped:
+- Dreams → Insights
+- Assumptions → Questions
+- Emotions → Signals
+- Beliefs → Insights
+
+## Features
+
 - Dashboard-first layout
 - Low-friction capture
-- Separate scores by pillar
+- Four-domain model
 - 7-day signal graph
 - 24-hour timestamps
 - Local-only storage
 - JSON export/import
-
-## Scoring
-Each pillar uses a simple visibility score:
-- 0 entries = 0
-- 1 entry = 20
-- 2 entries = 40
-- 3 entries = 60
-- 4 entries = 80
-- 5+ entries = 100
-
-Scores are directional visibility, not judgment.
-
-## Deploy
-Upload the full folder contents to GitHub Pages, Netlify, Vercel, or any static host.
+- Distinct Internal OS icon set

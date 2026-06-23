@@ -1,17 +1,30 @@
-const STORAGE_KEY = 'internal_os_v1_entries';
+const STORAGE_KEY = 'internal_os_v11_entries';
+const LEGACY_KEY = 'internal_os_v1_entries';
 const THEME_KEY = 'internal_os_theme';
 
 const domains = {
-  dreams: { label:'Dreams', signal:'Unconscious', prompts:['Vivid dream','Nightmare','Recurring image','Woke up activated','Hard to interpret'] },
-  signals: { label:'Signals', signal:'Noticing', prompts:['What am I noticing?','Energy shift','Pattern emerging','Something felt important','Body signal'] },
-  assumptions: { label:'Assumptions', signal:'Forecasts', prompts:['I am assuming...','Likely outcome','Risk I am predicting','Story I am testing','Expectation'] },
-  emotions: { label:'Emotions', signal:'Feeling', prompts:['Resentment','Relief','Frustration','Excitement','Anxiety'] },
-  beliefs: { label:'Beliefs', signal:'Storyline', prompts:['Story I am carrying','What feels true','Core belief','Reframe candidate','Mental model'] }
+  signals: { label:'Signals', signal:'Noticing', icon:'◉', color:'#12a667', prompts:['Pattern emerging','Energy shift','Something felt important','Body signal','Behavior changed'] },
+  questions: { label:'Questions', signal:'Unknowns', icon:'?', color:'#2563ff', prompts:['What do I need to learn?','What am I missing?','What should I test?','What is the real question?','Where is uncertainty?'] },
+  insights: { label:'Insights', signal:'Learning', icon:'✦', color:'#7c3aed', prompts:['What I learned','Connection discovered','Pattern clarified','Unexpected realization','Framework emerging'] },
+  decisions: { label:'Decisions', signal:'Commitments', icon:'✓', color:'#f97316', prompts:['I will do...','I choose...','Stop doing...','Next action','Priority selected'] }
+};
+
+const legacyMap = {
+  dreams:'insights',
+  assumptions:'questions',
+  emotions:'signals',
+  beliefs:'insights'
 };
 
 let entries = loadEntries();
 let activeDate = todayKey();
 
+function migrateLegacy(raw){
+  return raw.map(e=>{
+    const domain = domains[e.domain] ? e.domain : (legacyMap[e.domain] || 'signals');
+    return {...e, domain, migratedFrom:e.domain && e.domain!==domain ? e.domain : e.migratedFrom};
+  });
+}
 function todayKey(d=new Date()){
   const y=d.getFullYear();
   const m=String(d.getMonth()+1).padStart(2,'0');
@@ -33,7 +46,19 @@ function greetingText(){
   if(hour < 17) return 'Good afternoon, Rob.';
   return 'Good evening, Rob.';
 }
-function loadEntries(){ try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; } }
+function loadEntries(){
+  try {
+    const current = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    if(current.length) return migrateLegacy(current);
+    const legacy = JSON.parse(localStorage.getItem(LEGACY_KEY)) || [];
+    if(legacy.length){
+      const migrated = migrateLegacy(legacy);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+    return [];
+  } catch { return []; }
+}
 function persist(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
 function getEntries(domain, key=activeDate){ return entries.filter(e => e.date === key && (!domain || e.domain === domain)); }
 function escapeHtml(str=''){ return String(str).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
@@ -84,7 +109,7 @@ function handleSubmit(e){
   render();
 }
 function uid(){ return (crypto && crypto.randomUUID) ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`; }
-function getDomainScore(domain, key=activeDate){ return Math.min(100, getEntries(domain, key).length * 20); }
+function getDomainScore(domain, key=activeDate){ return Math.min(100, getEntries(domain, key).length * 25); }
 
 function render(){ renderDates(); renderDashboard(); renderDomainEntries(); renderMetrics(); }
 function renderDates(){
@@ -101,24 +126,30 @@ function renderMetrics(){
 }
 function renderDashboard(){
   setText('greeting', greetingText());
-  const icons={dreams:'☾',signals:'◉',assumptions:'△',emotions:'♡',beliefs:'✦'};
-  const colors={dreams:'#dbeafe',signals:'#dcfce7',assumptions:'#ffedd5',emotions:'#fce7f3',beliefs:'#ede9fe'};
   const cardWrap=document.getElementById('domainCards');
   if(cardWrap) cardWrap.innerHTML=Object.keys(domains).map(key=>{
     const d=domains[key]; const count=getEntries(key).length; const score=getDomainScore(key);
     const meta=count ? `${count} entr${count===1?'y':'ies'} · ${dateLabel(activeDate)}` : 'Not logged';
-    return `<article class="summary-row" onclick="switchView('${key}')"><div class="summary-icon" style="background:${colors[key]}">${icons[key]}</div><div><div class="summary-title">${d.label}</div><div class="summary-meta">${meta}</div></div><div class="summary-score">${score}<div class="small muted">/100</div></div><div class="chev">›</div></article>`;
+    return `<article class="summary-row" onclick="switchView('${key}')"><div class="summary-icon" style="background:${hexToSoft(d.color)};color:${d.color}">${d.icon}</div><div><div class="summary-title">${d.label}</div><div class="summary-meta">${meta}</div></div><div class="summary-score">${score}<div class="small muted">/100</div></div><div class="chev">›</div></article>`;
   }).join('');
   const dayEntries=getEntries(); setText('entryCount', `${dayEntries.length} ${dayEntries.length===1?'entry':'entries'}`);
   const list=document.getElementById('todayEntries');
   if(list){ list.classList.toggle('empty', !dayEntries.length); list.innerHTML=dayEntries.length ? dayEntries.map(entryHtml).join('') : 'No internal entries yet.'; }
   renderWeekBars();
 }
+function hexToSoft(hex){
+  const map={'#12a667':'#dcfce7','#2563ff':'#dbeafe','#7c3aed':'#ede9fe','#f97316':'#ffedd5'};
+  return map[hex] || '#f3f7fc';
+}
 function renderWeekBars(){
   const wrap=document.getElementById('weekBars'); if(!wrap) return;
   const now=parseKey(activeDate); const days=[];
-  for(let i=6;i>=0;i--){ const d=new Date(now); d.setDate(now.getDate()-i); const key=todayKey(d); const completed=Object.keys(domains).filter(domain=>entries.some(e=>e.date===key && e.domain===domain)).length; days.push({key,completed}); }
-  wrap.innerHTML=days.map(day=>`<div class="bar-wrap"><div class="bar" style="height:${Math.max(6, day.completed/5*78)}px"></div><span>${dateLabel(day.key).split(' ')[0]}</span></div>`).join('');
+  for(let i=6;i>=0;i--){
+    const d=new Date(now); d.setDate(now.getDate()-i); const key=todayKey(d);
+    const completed=Object.keys(domains).filter(domain=>entries.some(e=>e.date===key && e.domain===domain)).length;
+    days.push({key,completed});
+  }
+  wrap.innerHTML=days.map(day=>`<div class="bar-wrap"><div class="bar" style="height:${Math.max(6, day.completed/4*78)}px"></div><span>${dateLabel(day.key).split(' ')[0]}</span></div>`).join('');
   setText('trendLabel', days.at(-1).completed>=3?'Strong signal':'Building signal');
 }
 function renderDomainEntries(){
@@ -129,8 +160,9 @@ function renderDomainEntries(){
   });
 }
 function entryHtml(e){
-  const title=domains[e.domain].label;
-  return `<article class="entry"><div class="entry-top"><span>${title}</span><span>${e.date===todayKey()?timeText(e.createdAt):dateLabel(e.date)}</span></div><div class="entry-main">${escapeHtml(e.text)}</div><div class="entry-actions"><button class="delete" type="button" onclick="deleteEntry('${e.id}')">Delete</button></div></article>`;
+  const title=domains[e.domain]?.label || e.domain;
+  const migrated=e.migratedFrom ? `<span class="tag">from ${escapeHtml(e.migratedFrom)}</span>` : '';
+  return `<article class="entry"><div class="entry-top"><span>${title}</span><span>${e.date===todayKey()?timeText(e.createdAt):dateLabel(e.date)}</span></div><div class="entry-main">${escapeHtml(e.text)}</div>${migrated ? `<div class="tag-row">${migrated}</div>` : ''}<div class="entry-actions"><button class="delete" type="button" onclick="deleteEntry('${e.id}')">Delete</button></div></article>`;
 }
 function deleteEntry(id){ entries=entries.filter(e=>e.id!==id); persist(); render(); }
 
@@ -149,8 +181,21 @@ function fillPrompt(domain,text){
   ta.focus();
 }
 function toggleTheme(){ document.documentElement.classList.toggle('dark'); localStorage.setItem(THEME_KEY, document.documentElement.classList.contains('dark')?'dark':'light'); }
-function exportData(){ const blob=new Blob([JSON.stringify({app:'Internal OS',version:1,exportedAt:new Date().toISOString(),entries}, null, 2)], {type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`internal-os-export-${todayKey()}.json`; a.click(); URL.revokeObjectURL(a.href); }
-function importData(ev){ const file=ev.target.files[0]; if(!file) return; const reader=new FileReader(); reader.onload=()=>{ try{ const data=JSON.parse(reader.result); if(Array.isArray(data.entries)){ entries=[...data.entries, ...entries]; persist(); render(); alert('Import complete.'); } else alert('Import file did not contain entries.'); }catch{ alert('Could not import JSON.'); } }; reader.readAsText(file); ev.target.value=''; }
+function exportData(){ const blob=new Blob([JSON.stringify({app:'Internal OS',version:'1.1',exportedAt:new Date().toISOString(),entries}, null, 2)], {type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`internal-os-v11-export-${todayKey()}.json`; a.click(); URL.revokeObjectURL(a.href); }
+function importData(ev){
+  const file=ev.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      if(Array.isArray(data.entries)){
+        entries=[...migrateLegacy(data.entries), ...entries];
+        persist(); render(); alert('Import complete.');
+      } else alert('Import file did not contain entries.');
+    }catch{ alert('Could not import JSON.'); }
+  };
+  reader.readAsText(file); ev.target.value='';
+}
 function clearAll(){ if(confirm('Clear all Internal OS entries on this device?')){ entries=[]; persist(); render(); } }
 
 window.deleteEntry=deleteEntry; window.switchView=switchView; init();
